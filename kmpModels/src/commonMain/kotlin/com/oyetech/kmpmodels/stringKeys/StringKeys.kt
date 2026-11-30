@@ -69,6 +69,8 @@ object StringKeys {
     const val yesterday = "Dün"
     const val tomorrow = "Yarın"
     const val areas = "Arealar"
+    const val dailyAreaEntryCounts = "Günlük alan kayıtları"
+    const val dailyAreaWorkedDurations = "Alanlara göre tamamlanan çalışma"
     const val returnToToday = "Bugüne dön"
     const val noAreaEntries = "Bu alana ait kayıt yok."
     const val allTags = "Tümü"

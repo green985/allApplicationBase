@@ -55,6 +55,36 @@ internal fun DiaryUiState.withEntries(
         },
         isAreaEntriesEmpty = selectedListArea != null && items.isEmpty() &&
                 entriesOperation == OperationState.Idle,
+    ).let { if (isDailyContentVisible) it.withDaySummary(next, now) else it }
+}
+
+internal fun DiaryUiState.withDaySummary(
+    dayEntries: List<EntryEntity>?,
+    now: Instant = Clock.System.now(),
+): DiaryUiState {
+    val date = selectedDate.toString()
+    val daily = dayEntries?.filter { !it.isReminder && it.entryDate == date }
+    val byArea = daily.orEmpty().groupBy { it.areaId }
+    val maxCount = areaOptions.maxOfOrNull { byArea[it.area.name].orEmpty().size }
+        ?.coerceAtLeast(1) ?: 1
+    return copy(
+        dayEntryCountLabel = daily?.size?.toString(),
+        isDaySummaryVisible = daily != null && isDailyContentVisible &&
+                entriesOperation == OperationState.Idle,
+        areaOptions = areaOptions.map { area ->
+            val entries = byArea[area.area.name].orEmpty()
+            val workedSeconds = entries.filter { isEntryFinished(it, now) }
+                .sumOf { it.durationSeconds ?: 0L }
+            area.copy(
+                dayEntryCountLabel = daily?.let { entries.size.toString() },
+                dayEntryBarFraction = entries.size.toFloat() / maxCount,
+                dayWorkedDurationLabel = "${area.label}: ${
+                    StringKeys.diaryExportDuration(
+                        workedSeconds
+                    )
+                }",
+            )
+        },
     )
 }
 

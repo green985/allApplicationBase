@@ -17,6 +17,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -25,6 +26,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -52,6 +54,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
@@ -62,6 +65,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.oyetech.kmpmodels.stringKeys.StringKeys
 import com.oyetech.kmpmodels.ui.event.DiaryAction
+import com.oyetech.kmpmodels.ui.state.DiaryAreaUiState
 import com.oyetech.kmpmodels.ui.state.DiaryUiState
 import com.oyetech.kmpmodels.ui.state.OperationState
 import com.oyetech.viewmodule.AppColors
@@ -198,7 +202,11 @@ fun DiaryScreen(
                             },
                             onClick = { onAction(DiaryAction.AreaMenuClicked) },
                         ) {
-                            Text(StringKeys.areas)
+                            BadgedBox(
+                                badge = { uiState.dayEntryCountLabel?.let { Badge { Text(it) } } },
+                            ) {
+                                Text(StringKeys.areas)
+                            }
                         }
                         if (uiState.isAreaMenuVisible) {
                             Popup(
@@ -229,11 +237,23 @@ fun DiaryScreen(
                                                     horizontalAlignment = Alignment.CenterHorizontally,
                                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                                 ) {
-                                                    Text(
-                                                        text = area.emoji,
-                                                        fontFamily = areaEmojiFont,
-                                                        style = MaterialTheme.typography.titleLarge,
-                                                    )
+                                                    BadgedBox(
+                                                        badge = {
+                                                            area.dayEntryCountLabel?.let {
+                                                                Badge {
+                                                                    Text(
+                                                                        it
+                                                                    )
+                                                                }
+                                                            }
+                                                        },
+                                                    ) {
+                                                        Text(
+                                                            text = area.emoji,
+                                                            fontFamily = areaEmojiFont,
+                                                            style = MaterialTheme.typography.titleLarge,
+                                                        )
+                                                    }
                                                     Text(area.label, maxLines = 1, softWrap = false)
                                                 }
                                             }
@@ -403,6 +423,9 @@ fun DiaryScreen(
                         Text(StringKeys.retry)
                     }
                 }
+            }
+            if (uiState.isDaySummaryVisible) {
+                DiaryDaySummary(uiState.areaOptions)
             }
             if (uiState.isAreaEntriesEmpty) {
                 Text(uiState.areaEntriesEmptyMessage, color = AppColors.textSecondary)
@@ -583,18 +606,56 @@ private fun DiaryReminderList(
     }
 }
 
+@Composable
+private fun DiaryDaySummary(areas: List<DiaryAreaUiState>) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(StringKeys.dailyAreaEntryCounts, style = MaterialTheme.typography.titleMedium)
+            areas.forEach { area ->
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(area.label, style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            area.dayEntryCountLabel.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { area.dayEntryBarFraction },
+                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                        gapSize = 0.dp,
+                        drawStopIndicator = {},
+                    )
+                }
+            }
+            Text(StringKeys.dailyAreaWorkedDurations, style = MaterialTheme.typography.titleSmall)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                areas.forEach { area ->
+                    Text(area.dayWorkedDurationLabel, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun DiaryScreenPreview() {
-    val entries = EntryDummyData().generate()
+    val state = DiaryOperator.initialState()
+    val entries =
+        EntryDummyData().generate().map { it.copy(entryDate = state.selectedDate.toString()) }
     ViewModuleTheme {
         DiaryScreen(
-            uiState = DiaryOperator.initialState().copy(
-                entries = entries,
-                entryItems = renderEntryItems(entries),
-                isEditorVisible = false,
-                isHtmlExportAvailable = true
-            ),
+            uiState = state.copy(isHtmlExportAvailable = true).withEntries(entries),
             onAction = {},
         )
     }
