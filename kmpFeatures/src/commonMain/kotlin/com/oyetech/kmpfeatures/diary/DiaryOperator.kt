@@ -59,6 +59,7 @@ class DiaryOperator(
     private var tagCreateJob: Job? = null
     private var tagContext = 0L
     private var entriesContext = 0L
+    private var filteredDaySummaryJob: Job? = null
     private var quoteContext = 0L
     private var listTagsContext = 0L
     private var reminderAccount: String? = null
@@ -220,6 +221,7 @@ class DiaryOperator(
             },
         )
         if (entry.isReminder) refreshRemindersAfterEntryOperation(job)
+        if (entry.isReminder) refreshFilteredDaySummaryAfter(job)
     }
 
     private fun startEntryTimer(entryId: String) {
@@ -959,6 +961,7 @@ class DiaryOperator(
         quoteAutosaveJob.cancelPendingSave()
         entryAutosaveJob.cancelPendingSave()
         timerJob?.cancel()
+        filteredDaySummaryJob?.cancel()
         updateState {
             stateFor(offset).closeEditor().copy(
                 dayQuote = "",
@@ -987,7 +990,7 @@ class DiaryOperator(
                 isDailyContentVisible = true,
                 isAreaMenuVisible = false,
                 isAreaEntriesEmpty = false,
-            )
+            ).withDaySummary(null)
         }
         loadQuoteForSelectedDate()
         loadEntriesForSelectedDate()
@@ -1017,6 +1020,7 @@ class DiaryOperator(
                 areaFilterLabel = StringKeys.areaEntriesTitle(areaLabel(area.name)),
                 isAreaMenuVisible = false,
                 isDailyContentVisible = false,
+                isDaySummaryVisible = false,
                 isAreaEntriesEmpty = false,
                 entries = emptyList(),
                 entryItems = emptyList(),
@@ -1121,9 +1125,14 @@ class DiaryOperator(
         val context = ++entriesContext
         val dateSnapshot = state.value.selectedDate
         val areaSnapshot = state.value.selectedListArea
+        if (areaSnapshot != null) loadFilteredDaySummary()
         executeOperation(
             onStart = {
-                copy(entriesOperation = OperationState.Loading, isAreaEntriesEmpty = false)
+                copy(
+                    entriesOperation = OperationState.Loading,
+                    isAreaEntriesEmpty = false,
+                    isDaySummaryVisible = false,
+                )
             },
             operation = {
                 if (areaSnapshot == null) {
@@ -1144,14 +1153,47 @@ class DiaryOperator(
                 }
             },
             onError = { error ->
-                if (entriesContext != context) this else copy(
-                    entries = emptyList(),
-                    entryItems = emptyList(),
-                    entriesOperation = OperationState.Error(error),
-                    isAreaEntriesEmpty = false,
-                )
+                if (entriesContext != context) {
+                    this
+                } else {
+                    val failed = copy(
+                        entries = emptyList(),
+                        entryItems = emptyList(),
+                        entriesOperation = OperationState.Error(error),
+                        isAreaEntriesEmpty = false,
+                    )
+                    if (areaSnapshot == null) failed.withDaySummary(null) else failed
+                }
             },
         )
+    }
+
+    private fun loadFilteredDaySummary() {
+        val snapshot = state.value
+        if (snapshot.selectedListArea == null) return
+        val date = snapshot.selectedDate
+        filteredDaySummaryJob?.cancel()
+        filteredDaySummaryJob = executeOperation(
+            onStart = { this },
+            operation = { diaryEndpointOperation.getEntries(date.toString()).map(::entryEntity) },
+            onSuccess = { entries ->
+                if (selectedDate == date && selectedListArea != null) withDaySummary(entries) else this
+            },
+            onError = { error ->
+                if (selectedDate == date && selectedListArea != null) {
+                    snackbarDelegate.triggerSnackbarState(message = error.message)
+                    withDaySummary(null)
+                } else this
+            },
+        )
+    }
+
+    private fun refreshFilteredDaySummaryAfter(job: Job) {
+        if (state.value.selectedListArea == null) return
+        launch {
+            job.join()
+            if (state.value.entryOperation == OperationState.Idle) loadFilteredDaySummary()
+        }
     }
 
     private fun loadQuoteForSelectedDate() {
@@ -1368,6 +1410,7 @@ class DiaryOperator(
         launch {
             saveJob.join()
             if (savedEntryId != null && state.value.selectedDate == dateSnapshot) {
+                loadFilteredDaySummary()
                 val wasReminder = existingEntry?.isReminder == true
                 if (isReminder || wasReminder) {
                     refreshReminderLists(countChanged = isReminder != wasReminder)
@@ -1413,6 +1456,7 @@ class DiaryOperator(
             },
         )
         if (wasReminder) refreshRemindersAfterEntryOperation(job)
+        refreshFilteredDaySummaryAfter(job)
     }
 
     private fun refreshRemindersAfterEntryOperation(job: Job) {

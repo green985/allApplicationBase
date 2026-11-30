@@ -16,6 +16,8 @@ data class DiaryUiState(
     val entryItems: List<DiaryEntryUiState> = emptyList(),
     val areaOptions: List<DiaryAreaUiState> = emptyList(),
     val areaOptionRows: List<List<DiaryAreaUiState>> = emptyList(),
+    val dayEntryCountLabel: String? = null,
+    val isDaySummaryVisible: Boolean = false,
     val isAreaMenuVisible: Boolean = false,
     val selectedListArea: AreaEntry? = null,
     val areaFilterLabel: String = "",
@@ -134,6 +136,9 @@ data class DiaryAreaUiState(
     val label: String,
     val emoji: String,
     val description: String,
+    val dayEntryCountLabel: String? = null,
+    val dayEntryBarFraction: Float = 0f,
+    val dayWorkedDurationLabel: String = "",
 )
 
 data class DiaryTimerPresetUiState(

@@ -208,9 +208,6 @@ private fun entryArea(entry: EntryEntity): String =
 
 private fun entryTag(entry: EntryEntity): String = entry.tag?.name ?: "Etiketsiz"
 
-private fun isEntryFinished(entry: EntryEntity, now: Instant): Boolean =
-    entry.completedAt != null || timerStatus(entry, now) == EntryTimerStatus.FINISHED
-
 private fun entryStatus(entry: EntryEntity, now: Instant): String = when {
     isEntryFinished(entry, now) -> StringKeys.alreadyDone
     else -> when (timerStatus(entry, now)) {

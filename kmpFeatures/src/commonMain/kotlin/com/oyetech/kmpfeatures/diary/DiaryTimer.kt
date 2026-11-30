@@ -33,6 +33,9 @@ internal fun timerStatus(
     else -> EntryTimerStatus.NONE
 }
 
+internal fun isEntryFinished(entry: EntryEntity, now: Instant): Boolean =
+    entry.completedAt != null || timerStatus(entry, now) == EntryTimerStatus.FINISHED
+
 internal fun timerLabel(
     entry: EntryEntity,
     now: Instant = Clock.System.now(),
