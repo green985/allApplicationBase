@@ -85,7 +85,7 @@ internal fun weekDates(date: LocalDate): List<LocalDate> {
 }
 
 private fun DiaryUiState.totalWorkedLabel(records: List<EntryEntity>?, now: Instant): String {
-    val areas = areaOptions.map { it.area.name }
+    val areas = areaOptions.mapTo(mutableSetOf()) { it.area.name }
     val seconds = records.orEmpty().asSequence()
         .filter { it.areaId in areas && isEntryFinished(it, now) }
         .distinctBy { it.id }
