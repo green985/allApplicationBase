@@ -1,0 +1,4 @@
+interface:
+  display_name: "Recorder Kayıtlarını Çözümle"
+  short_description: "Google Recorder seslerini dinle ve tarihli metne dönüştür"
+  default_prompt: "Recorder kayıtlarını çözümle"

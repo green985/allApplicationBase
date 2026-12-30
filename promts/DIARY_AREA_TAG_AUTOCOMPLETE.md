@@ -161,7 +161,8 @@ GET   /diary/days/{date}/entries
 `GET /diary/tags`, doğrulanmış Google oturumundaki kullanıcıya ait tüm etiketleri
 `{ id, name, areaId }` listesi olarak döndürür; admin modu kabul edilmez.
 Toplu Entry Ekle ekranı açıldığında bu listeyi yükler ve alanlara göre gösterir.
-Toplu kayıtta **Önizle** tarih, alan, metin, etiket, süre ve Yapıldı bilgisini sunucuya göndermeden listeler.
+Toplu kayıtta **Önizle** tarih, alan, metin, etiket, süre ve Yapıldı bilgisini sunucuya göndermeden
+listeler.
 **Kaydet** yalnızca önizlenen JSON için etkinleşir; JSON düzenlenirse yeniden önizleme gerekir.
 
 Etiketlerin altındaki örnek JSON, `POST /diary/entries/addMultipleEntry` isteğinin
@@ -494,6 +495,9 @@ supabase functions deploy kmpFunctions
 
 ### HTML arşivi ve haftalık rapor
 
+Günlük ekranında tarihin altında gün adı, onun altında ise **Bugün** veya **Seçili gün** etiketi
+görünür.
+
 Günün sözü yanındaki **Düşünceleri aç** düğmesi, seçili güne ait çok satırlı not alanını açar.
 Not, günlük kayıtlarıyla aynı 10.000 karakter sınırını kullanır ve otomatik kaydedilir.
 Günlük, haftalık ve tüm arşiv HTML çıktılarında **Günün düşünceleri** başlığıyla yer alır.
@@ -501,9 +505,10 @@ Günlük, haftalık ve tüm arşiv HTML çıktılarında **Günün düşünceler
 **Tüm günleri tek HTML indir** bütün kayıtları (Yapılacaklar dahil) ve gün sözlerini arşivler.
 **Haftalık indir**, seçili günün Pazar–Cumartesi aralığıyla açılır. Başlangıç ve bitiş
 alanlarına dokunarak tarihleri takvimden seçebilirsin; yalnızca onaylanan tarih
-aralığını (iki uç dahil) indirir. Arşivde haftalar Pazar günü başlar. Her hafta için kullanılan
-etiketlerin süre toplamları ve alanların kayıt sayıları gösterilir; kayıtlar alan altında
-etiketlerine göre listelenir. Etiketsiz ve alansız kayıtlar ayrı kategorilerde yer alır.
+aralığını (iki uç dahil) indirir. Haftalık raporda her günün başlığında tarihin yanında gün adı
+da yer alır. Arşivde haftalar Pazar günü başlar. Her hafta için kullanılan etiketlerin süre
+toplamları ve alanların kayıt sayıları gösterilir. Alan özetinde yalnızca kayıt sayıları
+yer alır; kayıt ayrıntıları kendi günlerinin altında gösterilir. Alansız kayıtlar ayrı sayılır.
 Tamamlanan ve tamamlanmayan süre, kayda girilen süreyi ifade eder; ölçülmüş çalışma süresi değildir.
 
 ## Doğrulama

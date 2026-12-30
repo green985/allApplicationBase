@@ -136,6 +136,11 @@ fun DiaryScreen(
                             color = AppColors.textPrimary,
                         )
                         Text(
+                            text = uiState.selectedWeekdayLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = AppColors.textPrimary,
+                        )
+                        Text(
                             text = if (uiState.isTodaySelected) StringKeys.today else StringKeys.selectedDay,
                             style = MaterialTheme.typography.titleMedium,
                             color = AppColors.textSecondary,
@@ -425,7 +430,18 @@ fun DiaryScreen(
                 }
             }
             if (uiState.isDaySummaryVisible) {
-                DiaryDaySummary(uiState.areaOptions)
+                DiaryAreaSummary(
+                    title = StringKeys.weeklyAreaEntryCounts,
+                    areas = uiState.weeklyAreas,
+                    totalLabel = uiState.weeklyTotalLabel,
+                    expanded = uiState.isWeeklySummaryExpanded,
+                    onToggle = { onAction(DiaryAction.WeeklySummaryToggled) },
+                )
+                DiaryAreaSummary(
+                    StringKeys.dailyAreaEntryCounts,
+                    uiState.areaOptions,
+                    uiState.dailyTotalLabel
+                )
             }
             if (uiState.isAreaEntriesEmpty) {
                 Text(uiState.areaEntriesEmptyMessage, color = AppColors.textSecondary)
@@ -607,13 +623,35 @@ private fun DiaryReminderList(
 }
 
 @Composable
-private fun DiaryDaySummary(areas: List<DiaryAreaUiState>) {
+private fun DiaryAreaSummary(
+    title: String,
+    areas: List<DiaryAreaUiState>,
+    totalLabel: String,
+    expanded: Boolean = true,
+    onToggle: (() -> Unit)? = null,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(StringKeys.dailyAreaEntryCounts, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                if (onToggle != null) {
+                    TextButton(onClick = onToggle) {
+                        Text(if (expanded) StringKeys.collapseWeeklyAreas else StringKeys.expandWeeklyAreas)
+                    }
+                }
+            }
+            if (!expanded) return@Column
+            if (areas.isEmpty()) {
+                CircularProgressIndicator()
+                return@Column
+            }
             areas.forEach { area ->
                 Column {
                     Row(
@@ -643,6 +681,7 @@ private fun DiaryDaySummary(areas: List<DiaryAreaUiState>) {
                     Text(area.dayWorkedDurationLabel, style = MaterialTheme.typography.bodySmall)
                 }
             }
+            Text(totalLabel, style = MaterialTheme.typography.titleSmall, maxLines = 1)
         }
     }
 }
