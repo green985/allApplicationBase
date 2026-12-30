@@ -136,6 +136,11 @@ fun DiaryScreen(
                             color = AppColors.textPrimary,
                         )
                         Text(
+                            text = uiState.selectedWeekdayLabel,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = AppColors.textPrimary,
+                        )
+                        Text(
                             text = if (uiState.isTodaySelected) StringKeys.today else StringKeys.selectedDay,
                             style = MaterialTheme.typography.titleMedium,
                             color = AppColors.textSecondary,

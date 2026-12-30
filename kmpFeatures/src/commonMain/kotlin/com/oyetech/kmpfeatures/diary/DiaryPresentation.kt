@@ -150,6 +150,9 @@ internal fun timerPresetOptions(): List<DiaryTimerPresetUiState> =
 internal fun formatDate(date: LocalDate): String =
     "${date.day} ${StringKeys.turkishMonths[date.monthNumber - 1]} ${date.year}"
 
+internal fun formatWeekday(date: LocalDate): String =
+    StringKeys.turkishWeekdays[date.dayOfWeek.ordinal]
+
 internal fun formatTime(instant: kotlin.time.Instant): String {
     val localTime = instant.toLocalDateTime(TimeZone.currentSystemDefault()).time
     return "${localTime.hour.toString().padStart(2, '0')}:${

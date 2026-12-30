@@ -166,40 +166,15 @@ private fun StringBuilder.appendWeekSummary(entries: List<EntryEntity>, now: Ins
         }
         append("</ul>")
     }
-    if (entries.isNotEmpty()) append("<h4>Alanlara göre kayıtlar</h4>")
-    entries.groupBy { it.areaId }.values
-        .sortedBy { entryArea(it.first()).lowercase() }
-        .forEach { area ->
-            append(
-                "<details open><summary><strong>${entryArea(area.first()).escapeHtml()}</strong> · ${
-                    entryTotals(
-                        area,
-                        now
-                    )
-                }</summary>"
-            )
-            area.groupBy { it.tag?.id }.values
-                .sortedBy { entryTag(it.first()).lowercase() }
-                .forEach { group ->
-                    append("<h5>${entryTag(group.first()).escapeHtml()} · ${group.size} kayıt</h5><ul>")
-                    group.forEach { entry ->
-                        val date = entry.entryDate?.escapeHtml().orEmpty()
-                        append(
-                            "<li><a href=\"#entry-${entry.id.escapeHtml()}\">$date</a> · ${
-                                entryStatus(
-                                    entry,
-                                    now
-                                )
-                            }"
-                        )
-                        entry.durationSeconds?.let { append(" · ${StringKeys.diaryExportDuration(it)}") }
-                        if (entry.text.isNotBlank()) append("<div class=\"note\">${entry.text.escapeHtml()}</div>")
-                        append("</li>")
-                    }
-                    append("</ul>")
-                }
-            append("</details>")
-        }
+    if (entries.isNotEmpty()) {
+        append("<h4>Alanlara göre kayıtlar</h4><ul>")
+        entries.groupingBy(::entryArea).eachCount().entries
+            .sortedBy { it.key.lowercase() }
+            .forEach { (area, count) ->
+                append("<li>${area.escapeHtml()}: $count</li>")
+            }
+        append("</ul>")
+    }
     append("</section>")
 }
 

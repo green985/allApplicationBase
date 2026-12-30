@@ -13,6 +13,7 @@ data class DiaryUiState(
     val isTodaySelected: Boolean,
     val entries: List<EntryEntity>,
     val selectedDateLabel: String = "",
+    val selectedWeekdayLabel: String = "",
     val entryItems: List<DiaryEntryUiState> = emptyList(),
     val areaOptions: List<DiaryAreaUiState> = emptyList(),
     val areaOptionRows: List<List<DiaryAreaUiState>> = emptyList(),

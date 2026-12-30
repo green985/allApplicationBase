@@ -172,6 +172,10 @@ object StringKeys {
     const val reset = "Reset"
     const val operationCompleted = "Operation completed"
 
+    val turkishWeekdays = listOf(
+        "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar",
+    )
+
     val turkishMonths = listOf(
         "Ocak",
         "Şubat",

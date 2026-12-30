@@ -164,9 +164,14 @@ class DiaryOperator(
                     if (range == null) StringKeys.diaryArchiveEmpty else StringKeys.diaryWeeklyEmpty
                 }
                 val days = dates.map { date ->
+                    val dateLabel = formatDate(date)
                     snapshot.copy(
                         selectedDate = date,
-                        selectedDateLabel = formatDate(date),
+                        selectedDateLabel = if (range == null) {
+                            dateLabel
+                        } else {
+                            "$dateLabel ${formatWeekday(date)}"
+                        },
                         entries = entriesByDate[date].orEmpty().map(::entryEntity),
                         dayQuote = quotesByDate[date]?.quote.orEmpty(),
                         dailyThoughts = quotesByDate[date]?.thoughts.orEmpty(),
@@ -1482,6 +1487,7 @@ class DiaryOperator(
             dayOffset = offset,
             isTodaySelected = selectedDate == today,
             selectedDateLabel = formatDate(selectedDate),
+            selectedWeekdayLabel = formatWeekday(selectedDate),
         )
     }
 
@@ -1494,6 +1500,7 @@ class DiaryOperator(
                 isTodaySelected = true,
                 entries = emptyList(),
                 selectedDateLabel = formatDate(today),
+                selectedWeekdayLabel = formatWeekday(today),
                 entryItems = emptyList(),
                 areaOptions = areaOptions(),
                 areaOptionRows = areaOptions().chunked(3),
