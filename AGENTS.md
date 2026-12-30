@@ -5,6 +5,7 @@ referenced instructions:
 
 - `copilot_files/AGENTS.md`: Android/KMP architecture and coding conventions.
 - `copilot_files/journey_rules.md`: project workflow, branching, and deployment rules.
+- `copilot_files/deployment_rules.md`: mandatory local deployment and preview verification.
 
 ## Communication Preferences
 

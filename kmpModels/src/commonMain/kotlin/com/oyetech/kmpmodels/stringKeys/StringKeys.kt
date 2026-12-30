@@ -69,6 +69,9 @@ object StringKeys {
     const val yesterday = "Dün"
     const val tomorrow = "Yarın"
     const val areas = "Arealar"
+    const val weeklyAreaEntryCounts = "Haftalık alan kayıtları"
+    const val expandWeeklyAreas = "Aç"
+    const val collapseWeeklyAreas = "Kapat"
     const val dailyAreaEntryCounts = "Günlük alan kayıtları"
     const val dailyAreaWorkedDurations = "Alanlara göre tamamlanan çalışma"
     const val returnToToday = "Bugüne dön"
@@ -105,6 +108,8 @@ object StringKeys {
     const val entryCreatedAt = "Oluşturulma zamanı"
     const val timerStartedAt = "Timer başlangıcı"
     const val noDiaryEntries = "Bu güne ait kayıt yok."
+    fun diaryTotalMinutes(seconds: Long) = "Toplam: ${seconds / 60} dk"
+
     fun diaryExportDuration(seconds: Long): String = when {
         seconds < 60 -> "$seconds sn"
         seconds % 60 == 0L -> "${seconds / 60} dk"

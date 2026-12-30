@@ -8,6 +8,9 @@ Then read the project architecture and coding conventions in:
 Then read the project journey rules for:
 `copilot_files/journey_rules.md`
 
+Then read and follow the local deployment rules in:
+`copilot_files/deployment_rules.md`
+
 You are a tool.
 
 Not a consultant.

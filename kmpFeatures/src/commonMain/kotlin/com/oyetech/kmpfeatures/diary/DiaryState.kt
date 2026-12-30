@@ -6,9 +6,11 @@ import com.oyetech.kmpmodels.entity.EntryTimerStatus
 import com.oyetech.kmpmodels.entity.TagEntry
 import com.oyetech.kmpmodels.postbody.MAX_ENTRY_TEXT_LENGTH
 import com.oyetech.kmpmodels.stringKeys.StringKeys
+import com.oyetech.kmpmodels.ui.state.DiaryAreaUiState
 import com.oyetech.kmpmodels.ui.state.DiaryTagUiState
 import com.oyetech.kmpmodels.ui.state.DiaryUiState
 import com.oyetech.kmpmodels.ui.state.OperationState
+import kotlinx.datetime.LocalDate
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -64,28 +66,54 @@ internal fun DiaryUiState.withDaySummary(
 ): DiaryUiState {
     val date = selectedDate.toString()
     val daily = dayEntries?.filter { !it.isReminder && it.entryDate == date }
-    val byArea = daily.orEmpty().groupBy { it.areaId }
-    val maxCount = areaOptions.maxOfOrNull { byArea[it.area.name].orEmpty().size }
-        ?.coerceAtLeast(1) ?: 1
+    val otherDays = weeklyOtherDays
+    val weekly = if (daily != null && otherDays != null) otherDays + daily else null
     return copy(
         dayEntryCountLabel = daily?.size?.toString(),
         isDaySummaryVisible = daily != null && isDailyContentVisible &&
                 entriesOperation == OperationState.Idle,
-        areaOptions = areaOptions.map { area ->
-            val entries = byArea[area.area.name].orEmpty()
-            val workedSeconds = entries.filter { isEntryFinished(it, now) }
-                .sumOf { it.durationSeconds ?: 0L }
-            area.copy(
-                dayEntryCountLabel = daily?.let { entries.size.toString() },
-                dayEntryBarFraction = entries.size.toFloat() / maxCount,
-                dayWorkedDurationLabel = "${area.label}: ${
-                    StringKeys.diaryExportDuration(
-                        workedSeconds
-                    )
-                }",
-            )
-        },
+        areaOptions = areaSummary(daily, now),
+        dailyTotalLabel = totalWorkedLabel(daily, now),
+        weeklyTotalLabel = totalWorkedLabel(weekly, now),
+        weeklyAreas = if (weekly != null) areaSummary(weekly, now) else emptyList(),
     )
+}
+
+internal fun weekDates(date: LocalDate): List<LocalDate> {
+    val monday = date.toEpochDays() - date.dayOfWeek.ordinal
+    return List(7) { LocalDate.fromEpochDays(monday + it) }
+}
+
+private fun DiaryUiState.totalWorkedLabel(records: List<EntryEntity>?, now: Instant): String {
+    val areas = areaOptions.map { it.area.name }
+    val seconds = records.orEmpty().asSequence()
+        .filter { it.areaId in areas && isEntryFinished(it, now) }
+        .distinctBy { it.id }
+        .sumOf { it.durationSeconds ?: 0L }
+    return StringKeys.diaryTotalMinutes(seconds)
+}
+
+private fun DiaryUiState.areaSummary(
+    records: List<EntryEntity>?,
+    now: Instant,
+): List<DiaryAreaUiState> {
+    val byArea = records.orEmpty().groupBy { it.areaId }
+    val maxCount = areaOptions.maxOfOrNull { byArea[it.area.name].orEmpty().size }
+        ?.coerceAtLeast(1) ?: 1
+    return areaOptions.map { area ->
+        val entries = byArea[area.area.name].orEmpty()
+        val workedSeconds = entries.filter { isEntryFinished(it, now) }
+            .sumOf { it.durationSeconds ?: 0L }
+        area.copy(
+            dayEntryCountLabel = records?.let { entries.size.toString() },
+            dayEntryBarFraction = entries.size.toFloat() / maxCount,
+            dayWorkedDurationLabel = "${area.label}: ${
+                StringKeys.diaryExportDuration(
+                    workedSeconds
+                )
+            }",
+        )
+    }
 }
 
 internal fun DiaryUiState.withReminderEntries(next: List<EntryEntity>): DiaryUiState =

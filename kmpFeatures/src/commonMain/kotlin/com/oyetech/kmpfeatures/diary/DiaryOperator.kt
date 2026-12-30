@@ -27,6 +27,9 @@ import com.oyetech.kmpmodels.ui.state.ErrorCode
 import com.oyetech.kmpmodels.ui.state.OperationState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.datetime.LocalDate
@@ -59,6 +62,7 @@ class DiaryOperator(
     private var tagCreateJob: Job? = null
     private var tagContext = 0L
     private var entriesContext = 0L
+    private var weeklySummaryJob: Job? = null
     private var filteredDaySummaryJob: Job? = null
     private var quoteContext = 0L
     private var listTagsContext = 0L
@@ -449,6 +453,11 @@ class DiaryOperator(
                     )
                 }
                 scheduleQuoteSave()
+            }
+
+            DiaryAction.WeeklySummaryToggled -> {
+                updateState { copy(isWeeklySummaryExpanded = !isWeeklySummaryExpanded) }
+                loadWeeklySummary()
             }
 
             DiaryAction.DailyThoughtsToggled -> updateState {
@@ -1130,6 +1139,7 @@ class DiaryOperator(
         val context = ++entriesContext
         val dateSnapshot = state.value.selectedDate
         val areaSnapshot = state.value.selectedListArea
+        loadWeeklySummary()
         if (areaSnapshot != null) loadFilteredDaySummary()
         executeOperation(
             onStart = {
@@ -1169,6 +1179,41 @@ class DiaryOperator(
                     )
                     if (areaSnapshot == null) failed.withDaySummary(null) else failed
                 }
+            },
+        )
+    }
+
+    private fun loadWeeklySummary() {
+        weeklySummaryJob?.cancel()
+        val snapshot = state.value
+        if (!snapshot.isWeeklySummaryExpanded || !snapshot.isDailyContentVisible) {
+            updateState { copy(weeklyOtherDays = null, weeklyAreas = emptyList()) }
+            return
+        }
+        val date = snapshot.selectedDate
+        weeklySummaryJob = executeOperation(
+            onStart = { copy(weeklyOtherDays = null, weeklyAreas = emptyList()) },
+            operation = {
+                coroutineScope {
+                    weekDates(date).filter { it != date }.map { day ->
+                        async {
+                            diaryEndpointOperation.getEntries(day.toString())
+                                .filter { !it.isReminder && it.entryDate == day.toString() }
+                                .map(::entryEntity)
+                        }
+                    }.awaitAll().flatten()
+                }
+            },
+            onSuccess = { otherDays ->
+                if (selectedDate == date && isWeeklySummaryExpanded && isDailyContentVisible) {
+                    copy(weeklyOtherDays = otherDays).withDaySummary(entries)
+                } else this
+            },
+            onError = { error ->
+                if (selectedDate == date && isWeeklySummaryExpanded) {
+                    snackbarDelegate.triggerSnackbarState(message = error.message)
+                    copy(isWeeklySummaryExpanded = false)
+                } else this
             },
         )
     }
